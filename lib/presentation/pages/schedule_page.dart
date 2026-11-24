@@ -1,0 +1,452 @@
+import 'package:date_n_time/date_n_time.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_schedule/data/models/filter_model.dart';
+import 'package:flutter_schedule/domain/filters_cubit.dart';
+import 'package:flutter_schedule/domain/lessons_cubit.dart';
+import 'package:flutter_schedule/domain/lessons_state.dart';
+import 'package:flutter_schedule/domain/notes_cubit.dart';
+import 'package:flutter_schedule/presentation/util/date/date_picker.dart';
+import 'package:flutter_schedule/presentation/util/filters/filter_picker.dart';
+import 'package:flutter_schedule/presentation/util/schedule/schedule_list.dart';
+import 'package:flutter_schedule/presentation/util/settings/server_settings_dialog.dart';
+
+class SchedulePage extends StatefulWidget {
+  const SchedulePage({super.key});
+
+  @override
+  State<SchedulePage> createState() => _SchedulePageState();
+}
+
+class _SchedulePageState extends State<SchedulePage> {
+  LocalDate _selectedDate = LocalDate.now();
+  Filter? _filter;
+  bool _bootstrapping = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
+  }
+
+  /// Загружает справочник фильтров и определяет стартовую дату.
+  ///
+  /// Стартовая дата не захардкожена: берётся сегодняшний день, если сервер
+  /// отдаёт за него расписание, иначе ближайшая доступная дата из `/getDates`.
+  Future<void> _bootstrap() async {
+    if (!mounted) return;
+    setState(() => _bootstrapping = true);
+
+    final filtersCubit = context.read<FiltersCubit>();
+    final lessonsCubit = context.read<LessonsCubit>();
+
+    Filter? filter;
+    try {
+      filter = await filtersCubit.initialize();
+    } catch (_) {
+      filter = null;
+    }
+
+    String? initialDate;
+    try {
+      initialDate = await lessonsCubit.resolveInitialDate();
+    } catch (_) {
+      initialDate = null;
+    }
+
+    if (!mounted) return;
+
+    LocalDate date;
+    try {
+      date = initialDate == null
+          ? LocalDate.now()
+          : LocalDate.parse(initialDate);
+    } catch (_) {
+      date = LocalDate.now();
+    }
+
+    setState(() {
+      _filter = filter;
+      _selectedDate = date;
+      _bootstrapping = false;
+    });
+
+    if (filter != null) {
+      await _load(date, filter);
+    }
+  }
+
+  Future<void> _load(
+    LocalDate date,
+    Filter filter, {
+    bool refresh = false,
+  }) async {
+    final lessonsCubit = context.read<LessonsCubit>();
+    final notesCubit = context.read<NotesCubit>();
+
+    if (refresh) {
+      await lessonsCubit.refreshSchedule(date, filter);
+    } else {
+      await lessonsCubit.loadSchedule(date, filter);
+    }
+
+    if (!mounted) return;
+    if (lessonsCubit.state.requestedDate != date.toString()) return;
+
+    final groups = lessonsCubit.state.lessons.map((lesson) => lesson.group);
+    await notesCubit.loadNotes(date, groups);
+  }
+
+  void _onDateSelected(LocalDate date) {
+    setState(() => _selectedDate = date);
+
+    final filter = _filter;
+    if (filter != null) {
+      _load(date, filter);
+    }
+  }
+
+  Future<void> _openFilterPicker() async {
+    final selected = await showFilterPicker(context);
+    if (selected == null || !mounted) return;
+
+    await context.read<FiltersCubit>().select(selected);
+    if (!mounted) return;
+
+    setState(() => _filter = selected);
+    await _load(_selectedDate, selected);
+  }
+
+  void _retry() {
+    final filter = _filter;
+    if (filter == null) {
+      _bootstrap();
+      return;
+    }
+    _load(_selectedDate, filter, refresh: true);
+  }
+
+  Future<void> _openServerSettings() async {
+    final changed = await showServerSettingsDialog(context);
+    if (!changed || !mounted) return;
+
+    final filtersCubit = context.read<FiltersCubit>();
+    final selected = filtersCubit.state.selected;
+    if (selected != null) {
+      await filtersCubit.load(selected.type, forceRefresh: true);
+    }
+
+    if (!mounted) return;
+    await _bootstrap();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lessonsState = context.watch<LessonsCubit>().state;
+    final notes = context.watch<NotesCubit>().state;
+    final filtersState = context.watch<FiltersCubit>().state;
+    final filter = _filter;
+
+    return Scaffold(
+      appBar: AppBar(
+        centerTitle: true,
+        title: filter == null
+            ? const Text('Расписание')
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    filter.value,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    FilterTypes.label(filter.type),
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                ],
+              ),
+        actions: [
+          IconButton(
+            tooltip: 'Выбрать группу, преподавателя или кабинет',
+            onPressed: _bootstrapping ? null : _openFilterPicker,
+            icon: const Icon(Icons.tune),
+          ),
+          IconButton(
+            tooltip: 'Адрес сервера',
+            onPressed: _bootstrapping ? null : _openServerSettings,
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
+      ),
+      body: _bootstrapping
+          ? const Center(child: CircularProgressIndicator())
+          : filter == null
+          ? _buildBootstrapError(filtersState.errorMessage)
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(8.0, 0.0, 8.0, 8.0),
+              child: Column(
+                children: [
+                  DatePicker(
+                    selectedDate: _selectedDate,
+                    today: LocalDate.now(),
+                    availableDates: lessonsState.availableDates.toSet(),
+                    onDateSelected: _onDateSelected,
+                  ),
+                  const SizedBox(height: 4.0),
+                  Expanded(
+                    child: _buildScheduleArea(lessonsState, notes, filter),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _buildBootstrapError([String? errorMessage]) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_rounded, size: 48),
+            const SizedBox(height: 12),
+            Text(
+              errorMessage ?? 'Не удалось загрузить список групп',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Проверьте, что сервер расписания запущен и доступен',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _bootstrap,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Повторить'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScheduleArea(
+    LessonsState state,
+    Map<String, String> notes,
+    Filter filter,
+  ) {
+    final banner = state.hasLessons ? _buildBanner(state) : null;
+
+    final children = <Widget>[
+      if (state.status == LessonsStatus.loading)
+        const LinearProgressIndicator(minHeight: 2.0),
+      Expanded(
+        child: RefreshIndicator(
+          onRefresh: () => _load(_selectedDate, filter, refresh: true),
+          child: _buildContent(state, notes),
+        ),
+      ),
+    ];
+
+    if (banner != null) {
+      children.insert(1, banner);
+    }
+
+    return Column(children: children);
+  }
+
+  Widget? _buildBanner(LessonsState state) {
+    final isError = state.status == LessonsStatus.error;
+    final isNotFound = state.status == LessonsStatus.notFound;
+    if (!isError && !isNotFound) return null;
+
+    final colors = Theme.of(context).colorScheme;
+    final suggestion = state.suggestedDate;
+
+    final background = isError
+        ? colors.errorContainer
+        : colors.secondaryContainer;
+    final foreground = isError
+        ? colors.onErrorContainer
+        : colors.onSecondaryContainer;
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 4.0),
+      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12.0),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isError ? Icons.cloud_off_rounded : Icons.event_busy_rounded,
+            size: 20,
+            color: foreground,
+          ),
+          const SizedBox(width: 8.0),
+          Expanded(
+            child: Text(
+              state.errorMessage ??
+                  (isError
+                      ? 'Не удалось обновить расписание'
+                      : 'На эту дату расписания пока нет'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: foreground),
+            ),
+          ),
+          if (isNotFound && suggestion != null)
+            TextButton(
+              onPressed: () => _openSuggestedDate(suggestion),
+              child: Text('Открыть ${_shortDate(suggestion)}'),
+            )
+          else if (isError)
+            IconButton(
+              tooltip: 'Повторить',
+              onPressed: _retry,
+              color: foreground,
+              icon: const Icon(Icons.refresh),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent(LessonsState state, Map<String, String> notes) {
+    if (state.hasLessons) {
+      return ScheduleList(lessons: state.lessons, notes: notes);
+    }
+
+    switch (state.status) {
+      case LessonsStatus.initial:
+      case LessonsStatus.loading:
+        return _messageView(
+          icon: Icons.hourglass_empty_rounded,
+          title: 'Загружаем расписание…',
+          showProgress: true,
+        );
+
+      case LessonsStatus.notFound:
+        final suggestion = state.suggestedDate;
+        final noDates =
+            state.availableDates.isEmpty && state.latestDate == null;
+
+        return _messageView(
+          icon: Icons.event_busy_rounded,
+          title: noDates
+              ? 'Расписание пока не опубликовано'
+              : 'На эту дату расписания пока нет',
+          message: noDates
+              ? 'Сервер ещё не добавил ни одного дня. Проверьте позже.'
+              : state.errorMessage,
+          action: suggestion == null
+              ? FilledButton.icon(
+                  onPressed: _retry,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Повторить'),
+                )
+              : FilledButton.tonalIcon(
+                  onPressed: () => _openSuggestedDate(suggestion),
+                  icon: const Icon(Icons.calendar_month),
+                  label: Text('Открыть ${_shortDate(suggestion)}'),
+                ),
+        );
+
+      case LessonsStatus.error:
+        return _messageView(
+          icon: Icons.cloud_off_rounded,
+          title: state.errorMessage ?? 'Не удалось загрузить расписание',
+          message: 'Проверьте подключение к серверу и попробуйте снова.',
+          action: FilledButton.icon(
+            onPressed: _retry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Повторить'),
+          ),
+        );
+
+      case LessonsStatus.success:
+        return _messageView(
+          icon: Icons.event_available_rounded,
+          title: 'Пар нет',
+          message: 'На этот день занятий нет.',
+        );
+    }
+  }
+
+  Widget _messageView({
+    required IconData icon,
+    required String title,
+    String? message,
+    Widget? action,
+    bool showProgress = false,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            SizedBox(
+              height: constraints.maxHeight,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (showProgress)
+                        const CircularProgressIndicator()
+                      else
+                        Icon(icon, size: 48),
+                      const SizedBox(height: 16.0),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      if (message != null) ...[
+                        const SizedBox(height: 8.0),
+                        Text(
+                          message,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                      if (action != null) ...[
+                        const SizedBox(height: 16.0),
+                        action,
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _openSuggestedDate(String isoDate) {
+    try {
+      _onDateSelected(LocalDate.parse(isoDate));
+    } catch (_) {
+      // Некорректную дату из ответа просто игнорируем.
+    }
+  }
+
+  String _shortDate(String isoDate) {
+    try {
+      final date = LocalDate.parse(isoDate);
+      final day = date.dayOfMonth.toString().padLeft(2, '0');
+      final month = date.month.toString().padLeft(2, '0');
+      return '$day.$month';
+    } catch (_) {
+      return isoDate;
+    }
+  }
+}
