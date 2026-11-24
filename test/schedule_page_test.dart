@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_schedule/presentation/util/date/date_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'support/fakes.dart';
 
@@ -36,5 +38,60 @@ void main() {
 
     expect(find.text('Выбор · Группа'), findsOneWidget);
     expect(find.text('9ПР-2.25'), findsWidgets);
+  });
+
+  testWidgets('schedule scrolls above the date picker sheet', (tester) async {
+    await tester.pumpWidget(
+      buildSchedulePageTestApp(FakeLessonsRepo.success(sampleLessons(20))),
+    );
+    await tester.pumpAndSettle();
+
+    final listFinder = find.byType(ListView);
+    expect(listFinder, findsOneWidget);
+
+    await tester.drag(listFinder, const Offset(0, -4000));
+    await tester.pumpAndSettle();
+
+    final sheetRect = tester.getRect(find.byType(DatePicker));
+    final lastLessonRect = tester.getRect(find.text('Пара 20'));
+
+    expect(lastLessonRect.bottom, lessThanOrEqualTo(sheetRect.top));
+  });
+
+  testWidgets('drag up opens favorites and groups', (tester) async {
+    await tester.pumpWidget(
+      buildSchedulePageTestApp(FakeLessonsRepo.success([sampleLesson()])),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Избранное'), findsNothing);
+
+    await tester.drag(find.byType(DatePicker), const Offset(0, -80));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Избранное'), findsOneWidget);
+    expect(find.text('Группы'), findsOneWidget);
+  });
+
+  testWidgets('adds favorite and selects another group', (tester) async {
+    await tester.pumpWidget(
+      buildSchedulePageTestApp(FakeLessonsRepo.success([sampleLesson()])),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Избранное и группы'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Добавить в избранное'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InputChip), findsOneWidget);
+    expect(find.byTooltip('Убрать из избранного'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '9АБД-1.25П'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('9АБД-1.25П'), findsOneWidget);
+    expect(find.text('Избранное'), findsNothing);
   });
 }

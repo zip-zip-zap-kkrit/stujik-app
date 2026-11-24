@@ -55,30 +55,49 @@ class FakeLessonsRepo implements LessonsRepoUseCases {
 }
 
 class FakeFiltersRepo implements FilterRepoUseCases {
+  FakeFiltersRepo({Filter? selected})
+    : _selected =
+          selected ?? const Filter(type: FilterTypes.group, value: '9ПР-2.25');
+
+  static const _groups = [
+    Filter(type: FilterTypes.group, value: '9ПР-2.25'),
+    Filter(type: FilterTypes.group, value: '9АБД-1.25П'),
+  ];
+
+  Filter? _selected;
+  final List<Filter> _saved = [];
+
   @override
-  Future<void> deleteFilter(Filter filter) async {}
+  Future<void> deleteFilter(Filter filter) async {
+    _saved.removeWhere((item) => item == filter);
+  }
 
   @override
   Future<List<Filter>> getFilters(
     String type, {
     bool forceRefresh = false,
   }) async {
-    return [Filter(type: type, value: '9ПР-2.25')];
+    if (type == FilterTypes.group) return _groups;
+    return [Filter(type: type, value: 'Тестовый фильтр')];
   }
 
   @override
-  Future<List<Filter>> getSavedFilters() async => const [];
-
-  @override
-  Future<Filter?> getSelectedFilter() async {
-    return const Filter(type: FilterTypes.group, value: '9ПР-2.25');
+  Future<List<Filter>> getSavedFilters() async {
+    return List<Filter>.unmodifiable(_saved);
   }
 
   @override
-  Future<void> saveFilter(Filter filter) async {}
+  Future<Filter?> getSelectedFilter() async => _selected;
 
   @override
-  Future<void> saveSelectedFilter(Filter filter) async {}
+  Future<void> saveFilter(Filter filter) async {
+    if (!_saved.contains(filter)) _saved.add(filter);
+  }
+
+  @override
+  Future<void> saveSelectedFilter(Filter filter) async {
+    _selected = filter;
+  }
 }
 
 class FakeNotesRepo implements NotesRepoUseCases {
@@ -109,6 +128,23 @@ Lesson sampleLesson() {
     'teacher': 'Боярская Т.А.',
     'room': '401',
     'DO': 0,
+  });
+}
+
+List<Lesson> sampleLessons(int count) {
+  return List.generate(count, (index) {
+    final number = index + 1;
+    return Lesson.fromJson({
+      'id': number,
+      'date': '2000-01-02',
+      'group': '9ПР-2.25',
+      'lessonNumber': number,
+      'number': '$number',
+      'subject': 'Пара $number',
+      'teacher': 'Преподаватель',
+      'room': '${300 + number}',
+      'DO': 0,
+    });
   });
 }
 

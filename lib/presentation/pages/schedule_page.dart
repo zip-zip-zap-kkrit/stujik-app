@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:date_n_time/date_n_time.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,7 +8,7 @@ import 'package:flutter_schedule/domain/filters_cubit.dart';
 import 'package:flutter_schedule/domain/lessons_cubit.dart';
 import 'package:flutter_schedule/domain/lessons_state.dart';
 import 'package:flutter_schedule/domain/notes_cubit.dart';
-import 'package:flutter_schedule/presentation/util/date/date_picker.dart';
+import 'package:flutter_schedule/presentation/util/date/schedule_bottom_sheet.dart';
 import 'package:flutter_schedule/presentation/util/filters/filter_picker.dart';
 import 'package:flutter_schedule/presentation/util/schedule/schedule_list.dart';
 import 'package:flutter_schedule/presentation/util/settings/server_settings_dialog.dart';
@@ -22,6 +24,13 @@ class _SchedulePageState extends State<SchedulePage> {
   LocalDate _selectedDate = LocalDate.now();
   Filter? _filter;
   bool _bootstrapping = true;
+
+  /// Панель с датой/избранным развёрнута вверх.
+  bool _sheetExpanded = false;
+
+  /// Текущая высота нижней панели. Нужна, чтобы список пар мог
+  /// доскроллиться из-под неё.
+  double _sheetHeight = 0.0;
 
   @override
   void initState() {
@@ -98,7 +107,10 @@ class _SchedulePageState extends State<SchedulePage> {
   }
 
   void _onDateSelected(LocalDate date) {
-    setState(() => _selectedDate = date);
+    setState(() {
+      _selectedDate = date;
+      _sheetExpanded = false;
+    });
 
     final filter = _filter;
     if (filter != null) {
@@ -110,11 +122,65 @@ class _SchedulePageState extends State<SchedulePage> {
     final selected = await showFilterPicker(context);
     if (selected == null || !mounted) return;
 
-    await context.read<FiltersCubit>().select(selected);
+    await _applyFilter(selected);
+  }
+
+  /// Применяет выбранный фильтр и сворачивает нижнюю панель.
+  Future<void> _applyFilter(Filter filter) async {
+    if (_filter == filter) {
+      if (_sheetExpanded) {
+        setState(() => _sheetExpanded = false);
+      }
+      return;
+    }
+
+    setState(() => _sheetExpanded = false);
+
+    await context.read<FiltersCubit>().select(filter);
     if (!mounted) return;
 
-    setState(() => _filter = selected);
-    await _load(_selectedDate, selected);
+    setState(() => _filter = filter);
+    await _load(_selectedDate, filter);
+  }
+
+  void _setSheetExpanded(bool expanded) {
+    if (_sheetExpanded == expanded) return;
+
+    setState(() => _sheetExpanded = expanded);
+
+    if (expanded) {
+      _ensureSheetData();
+    }
+  }
+
+  /// Подгружает избранное и группы для раскрытой панели.
+  void _ensureSheetData() {
+    final filtersCubit = context.read<FiltersCubit>();
+
+    filtersCubit.loadSavedFilters();
+
+    if (filtersCubit.state.type != FilterTypes.group ||
+        filtersCubit.state.items.isEmpty) {
+      filtersCubit.load(FilterTypes.group);
+    }
+  }
+
+  Future<void> _toggleCurrentFavorite() async {
+    final filter = _filter;
+    if (filter == null) return;
+
+    await context.read<FiltersCubit>().toggleSavedFilter(filter);
+  }
+
+  Future<void> _removeFavorite(Filter filter) async {
+    await context.read<FiltersCubit>().removeSavedFilter(filter);
+  }
+
+  Future<void> _reloadGroups() async {
+    await context.read<FiltersCubit>().load(
+      FilterTypes.group,
+      forceRefresh: true,
+    );
   }
 
   void _retry() {
@@ -146,23 +212,33 @@ class _SchedulePageState extends State<SchedulePage> {
     final notes = context.watch<NotesCubit>().state;
     final filtersState = context.watch<FiltersCubit>().state;
     final filter = _filter;
+    final showDatePicker = !_bootstrapping && filter != null;
 
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
         title: filter == null
-            ? const Text('Расписание')
+            ? Text(
+                'Расписание',
+                style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              )
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    filter.value,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
+                    'Расписание',
+                    style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   Text(
-                    FilterTypes.label(filter.type),
-                    style: Theme.of(context).textTheme.labelSmall,
+                    filter.value,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 0.6,
+                    ),
                   ),
                 ],
               ),
@@ -184,22 +260,31 @@ class _SchedulePageState extends State<SchedulePage> {
           : filter == null
           ? _buildBootstrapError(filtersState.errorMessage)
           : Padding(
-              padding: const EdgeInsets.fromLTRB(8.0, 0.0, 8.0, 8.0),
-              child: Column(
-                children: [
-                  DatePicker(
-                    selectedDate: _selectedDate,
-                    today: LocalDate.now(),
-                    availableDates: lessonsState.availableDates.toSet(),
-                    onDateSelected: _onDateSelected,
-                  ),
-                  const SizedBox(height: 4.0),
-                  Expanded(
-                    child: _buildScheduleArea(lessonsState, notes, filter),
-                  ),
-                ],
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              child: _buildScheduleArea(lessonsState, notes, filter),
             ),
+      bottomSheet: showDatePicker
+          ? ScheduleBottomSheet(
+              selectedDate: _selectedDate,
+              today: LocalDate.now(),
+              availableDates: lessonsState.availableDates.toSet(),
+              onDateSelected: _onDateSelected,
+              selectedFilter: filter,
+              filtersState: filtersState,
+              onFilterSelected: _applyFilter,
+              onRemoveFavorite: _removeFavorite,
+              onToggleFavorite: _toggleCurrentFavorite,
+              onReloadGroups: _reloadGroups,
+              expanded: _sheetExpanded,
+              onExpandedChanged: _setSheetExpanded,
+              onHeightChanged: (height) {
+                if (!mounted) return;
+                if ((height - _sheetHeight).abs() > 0.5) {
+                  setState(() => _sheetHeight = height);
+                }
+              },
+            )
+          : null,
     );
   }
 
@@ -319,7 +404,11 @@ class _SchedulePageState extends State<SchedulePage> {
 
   Widget _buildContent(LessonsState state, Map<String, String> notes) {
     if (state.hasLessons) {
-      return ScheduleList(lessons: state.lessons, notes: notes);
+      return ScheduleList(
+        lessons: state.lessons,
+        notes: notes,
+        bottomPadding: _sheetHeight + 16.0,
+      );
     }
 
     switch (state.status) {
@@ -387,11 +476,17 @@ class _SchedulePageState extends State<SchedulePage> {
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final visibleHeight = math.max(
+          0.0,
+          constraints.maxHeight - _sheetHeight,
+        );
+
         return ListView(
           physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.only(bottom: _sheetHeight),
           children: [
             SizedBox(
-              height: constraints.maxHeight,
+              height: visibleHeight,
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24.0),

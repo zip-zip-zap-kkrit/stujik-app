@@ -10,13 +10,22 @@ class ScheduleList extends StatelessWidget {
   /// Заметки в формате `group|lessonNumber -> текст`.
   final Map<String, String> notes;
 
-  const ScheduleList({super.key, required this.lessons, required this.notes});
+  /// Нижний отступ списка. Нужен, чтобы последние пары можно было
+  /// доскроллить из-под нижней панели/datepicker'а.
+  final double bottomPadding;
+
+  const ScheduleList({
+    super.key,
+    required this.lessons,
+    required this.notes,
+    this.bottomPadding = 16.0,
+  });
 
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: bottomPadding),
       itemCount: lessons.length,
       itemBuilder: (context, index) {
         final lesson = lessons[index];

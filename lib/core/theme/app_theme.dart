@@ -6,12 +6,12 @@ abstract final class AppTheme {
   static ThemeData light = ThemeData(
     useMaterial3: true,
     colorScheme: AppColorScheme.light,
-    textTheme: AppTypography.textTheme
+    textTheme: AppTypography.textTheme,
   );
 
   static ThemeData dark = ThemeData(
     useMaterial3: true,
     colorScheme: AppColorScheme.dark,
-    textTheme: AppTypography.textTheme
+    textTheme: AppTypography.textTheme,
   );
 }

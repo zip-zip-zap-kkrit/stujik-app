@@ -36,7 +36,7 @@ class ScheduleListItem extends StatelessWidget {
           color: colors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(24.0),
         ),
-        margin: const EdgeInsets.symmetric(vertical: 2.0, horizontal: 4.0),
+        margin: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 4.0),
         padding: const EdgeInsets.all(8.0),
         child: Column(
           children: [
@@ -58,7 +58,9 @@ class ScheduleListItem extends StatelessWidget {
                   alignment: Alignment.center,
                   child: Text(
                     lesson.number,
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(color: Theme.of(context).colorScheme.surface),
+                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.surface,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8.0),
@@ -72,7 +74,11 @@ class ScheduleListItem extends StatelessWidget {
                         child: Text(
                           lesson.subject,
                           softWrap: true,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface, height: 1.0),
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                height: 1.0,
+                              ),
                         ),
                       ),
                       if (lesson.teacher.isNotEmpty)
@@ -80,7 +86,12 @@ class ScheduleListItem extends StatelessWidget {
                           // height: 18,
                           child: OverflowMarquee(
                             text: lesson.teacher,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
                           ),
                         ),
                       if (lesson.isDistance)
@@ -98,9 +109,12 @@ class ScheduleListItem extends StatelessWidget {
                 const SizedBox(width: 8.0),
                 if (lesson.room.isNotEmpty)
                   Container(
+                    width: 80,
+                    // height: 45,
+                    alignment: AlignmentDirectional.center,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 4.0,
-                      vertical: 2.0,
+                      vertical: 4.0,
                     ),
                     // margin: const EdgeInsets.all(4.0),
                     decoration: BoxDecoration(
@@ -109,27 +123,43 @@ class ScheduleListItem extends StatelessWidget {
                     ),
                     child: Text(
                       lesson.room,
-                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(color: Theme.of(context).colorScheme.surface),
+                      style: Theme.of(context).textTheme.headlineLarge
+                          ?.copyWith(
+                            color: Theme.of(context).colorScheme.surface,
+                            height: 1,
+                          ),
+                      softWrap: true,
                     ),
                   ),
               ],
             ),
-            Row(crossAxisAlignment: CrossAxisAlignment.start,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-              Padding(padding: EdgeInsetsGeometry.symmetric(horizontal: 8.0), child: PenLinearIcon(size:38, color: Theme.of(context).colorScheme.onSurface,)),
-              if (hasNote)
-                Expanded(
-                  child: SizedBox(
-                    // height: 24,
-                    child: Text(
-                      noteText,
-                      softWrap: true,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface, height: 1.0),
-                    ),
+                Padding(
+                  padding: EdgeInsetsGeometry.symmetric(horizontal: 8.0),
+                  child: PenLinearIcon(
+                    size: 38,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-              SizedBox.square(dimension: 10)
-            ],)
+                if (hasNote)
+                  Expanded(
+                    child: SizedBox(
+                      // height: 24,
+                      child: Text(
+                        noteText,
+                        softWrap: true,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          height: 1.0,
+                        ),
+                      ),
+                    ),
+                  ),
+                SizedBox.square(dimension: 10),
+              ],
+            ),
           ],
         ),
       ),

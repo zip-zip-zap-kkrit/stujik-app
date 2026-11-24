@@ -40,7 +40,9 @@ class DatePickerCard extends StatelessWidget {
       ),
       child: Material(
         animateColor: true,
-        color: isSelected ? colors.onSurfaceVariant : colors.surfaceContainerHigh,
+        color: isSelected
+            ? colors.onSurfaceVariant
+            : colors.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(16.0),
         child: InkWell(
           onTap: onTap,
@@ -52,12 +54,17 @@ class DatePickerCard extends StatelessWidget {
               children: [
                 Text(
                   dayName,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color:foreground)
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: foreground),
                 ),
                 const SizedBox(height: 4.0),
                 Text(
                   '$dayNumber',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(color:foreground, height: 1.0)
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: foreground,
+                    height: 1.0,
+                  ),
                 ),
                 const SizedBox(height: 4.0),
                 Container(

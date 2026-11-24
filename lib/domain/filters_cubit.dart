@@ -95,4 +95,42 @@ class FiltersCubit extends Cubit<FiltersState> {
       // Выбор продолжает работать до перезапуска приложения.
     }
   }
+
+  /// Загружает избранные фильтры из Hive.
+  Future<void> loadSavedFilters() async {
+    try {
+      final saved = await _filtersRepo.getSavedFilters();
+      if (!isClosed) emit(state.copyWith(savedFilters: saved));
+    } catch (_) {
+      // Избранное необязательно: работаем без него.
+    }
+  }
+
+  /// Добавляет фильтр в избранное или убирает его оттуда.
+  Future<void> toggleSavedFilter(Filter filter) async {
+    final isSaved = state.savedFilters.contains(filter);
+
+    try {
+      if (isSaved) {
+        await _filtersRepo.deleteFilter(filter);
+      } else {
+        await _filtersRepo.saveFilter(filter);
+      }
+    } catch (_) {
+      return;
+    }
+
+    await loadSavedFilters();
+  }
+
+  /// Убирает фильтр из избранного.
+  Future<void> removeSavedFilter(Filter filter) async {
+    try {
+      await _filtersRepo.deleteFilter(filter);
+    } catch (_) {
+      return;
+    }
+
+    await loadSavedFilters();
+  }
 }

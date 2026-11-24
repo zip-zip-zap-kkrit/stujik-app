@@ -93,9 +93,16 @@ class _DatePickerState extends State<DatePicker> {
     final sunday = _monday.plus(6, ChronoUnit.days);
 
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(24.0), color: Theme.of(context).colorScheme.surfaceContainer),
-      padding: EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(24.0),
+          topRight: Radius.circular(24.0),
+        ),
+        color: Theme.of(context).colorScheme.surfaceContainer,
+      ),
+      padding: EdgeInsets.fromLTRB(8.0, 8.0, 8.0, 0.0),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
           Row(
@@ -130,7 +137,7 @@ class _DatePickerState extends State<DatePicker> {
           Row(
             children: List.generate(6, (index) {
               final date = _monday.plus(index, ChronoUnit.days);
-      
+
               return Expanded(
                 child: DatePickerCard(
                   dayName: _dayNames[index],

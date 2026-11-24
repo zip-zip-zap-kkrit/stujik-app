@@ -10,6 +10,10 @@ class FiltersState {
 
   final List<Filter> items;
   final Filter? selected;
+
+  /// Избранные фильтры (группы, преподаватели, кабинеты).
+  final List<Filter> savedFilters;
+
   final String? errorMessage;
 
   const FiltersState({
@@ -17,8 +21,13 @@ class FiltersState {
     this.type = FilterTypes.group,
     this.items = const [],
     this.selected,
+    this.savedFilters = const [],
     this.errorMessage,
   });
+
+  bool isSaved(Filter? filter) {
+    return filter != null && savedFilters.contains(filter);
+  }
 
   static const Object _unset = Object();
 
@@ -27,6 +36,7 @@ class FiltersState {
     String? type,
     List<Filter>? items,
     Object? selected = _unset,
+    List<Filter>? savedFilters,
     Object? errorMessage = _unset,
   }) {
     return FiltersState(
@@ -36,6 +46,7 @@ class FiltersState {
       selected: identical(selected, _unset)
           ? this.selected
           : selected as Filter?,
+      savedFilters: savedFilters ?? this.savedFilters,
       errorMessage: identical(errorMessage, _unset)
           ? this.errorMessage
           : errorMessage as String?,
