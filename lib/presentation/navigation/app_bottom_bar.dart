@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_schedule/presentation/util/useful/animated_tap_icon.dart';
 
 typedef AppBottomBarItemBuilder =
     Widget Function(
@@ -49,7 +50,7 @@ class AppBottomBar extends StatelessWidget {
     required this.itemCount,
     required this.itemBuilder,
     this.height = 80.0,
-    this.elevation = 3.0,
+    this.elevation = 0,
     this.backgroundColor,
   });
 
@@ -67,15 +68,15 @@ class AppBottomBar extends StatelessWidget {
         child: SizedBox(
           height: height,
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (var index = 0; index < itemCount; index++)
-                Expanded(
-                  child: itemBuilder(
-                    context,
-                    index,
-                    index == selectedIndex,
-                    () => onSelected(index),
-                  ),
+                itemBuilder(
+                  context,
+                  index,
+                  index == selectedIndex,
+                  () => onSelected(index),
                 ),
             ],
           ),
@@ -121,55 +122,66 @@ class AppBottomBarButton extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
-      child: InkWell(
-        onTap: onTap,
-        // customBorder: const StadiumBorder(),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOut,
-              width: 64.0,
-              height: 32.0,
-              decoration: BoxDecoration(
-                color: selected
-                    ? colors.secondaryContainer
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(16.0),
-              ),
-              child: IconTheme(
-                data: IconThemeData(size: 24.0, color: iconColor),
-                child: Center(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    child: selected
-                        ? KeyedSubtree(
-                            key: const ValueKey('selected'),
-                            child: selectedIcon ?? icon,
-                          )
-                        : KeyedSubtree(
-                            key: const ValueKey('unselected'),
-                            child: icon,
-                          ),
-                  ),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: AnimatedTapIcon(
+          onTap: onTap,
+          padding: EdgeInsets.zero,
+          pressedScale: 0.94,
+          icon: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                margin: EdgeInsets.symmetric(horizontal: 6.0),
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+                width: 96.0,
+                height: 64.0,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? colors.secondaryContainer
+                      : colors.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12.0),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconTheme(
+                      data: IconThemeData(size: 24.0, color: iconColor),
+                      child: Center(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child: selected
+                              ? KeyedSubtree(
+                                  key: const ValueKey('selected'),
+                                  child: selectedIcon ?? icon,
+                                )
+                              : KeyedSubtree(
+                                  key: const ValueKey('unselected'),
+                                  child: icon,
+                                ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4.0),
+                      child: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 180),
+                        style:
+                            labelStyle ??
+                            TextStyle(fontSize: 12.0, color: labelColor),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 4.0),
-              child: AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 180),
-                style:
-                    labelStyle ?? TextStyle(fontSize: 12.0, color: labelColor),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

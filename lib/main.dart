@@ -13,6 +13,7 @@ import 'package:flutter_schedule/settings/api_config.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'core/theme/app_theme.dart';
+import 'package:screen_size_adapter/screen_size_adapter.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -65,13 +66,16 @@ class _MyAppState extends State<MyApp> {
         BlocProvider(create: (_) => FiltersCubit(widget.filtersRepo)),
         BlocProvider(create: (_) => NotesCubit(widget.notesRepo)),
       ],
-      child: MaterialApp.router(
-        title: 'Расписание',
-        routerConfig: _router,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.system,
-        debugShowCheckedModeBanner: false,
+      child: ScreenSizeAdapter(
+        config: ScreenSizeAdapterConfig(designSize: Size(412, 917)),
+        child: MaterialApp.router(
+          title: 'Расписание',
+          routerConfig: _router,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.system,
+          debugShowCheckedModeBanner: false,
+        ),
       ),
     );
   }

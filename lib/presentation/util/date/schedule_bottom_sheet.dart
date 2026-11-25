@@ -262,7 +262,12 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
                         selectedColor: colors.primaryContainer,
                         disabledColor: colors.primaryContainer,
                         avatar: _iconForType(filter.type, size: 24.0),
-                        label: Text(filter.value, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.0)),
+                        label: Text(
+                          filter.value,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodyMedium?.copyWith(height: 1.0),
+                        ),
                         selected: filter == selected,
                         onPressed: () => widget.onFilterSelected(filter),
                         onDeleted: () => widget.onRemoveFavorite(filter),

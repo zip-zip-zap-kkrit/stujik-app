@@ -12,8 +12,6 @@ import 'package:flutter_schedule/presentation/util/date/schedule_bottom_sheet.da
 import 'package:flutter_schedule/presentation/util/filters/filter_picker.dart';
 import 'package:flutter_schedule/presentation/util/schedule/schedule_list.dart';
 import 'package:flutter_schedule/presentation/util/settings/server_settings_dialog.dart';
-import 'package:flutter_solar_icons/linear/settings.dart';
-import 'package:flutter_solar_icons/linear/tuning.dart';
 
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key});
@@ -125,6 +123,8 @@ class _SchedulePageState extends State<SchedulePage> {
     }
   }
 
+  // Оставлено для возврата кнопки выбора фильтра в AppBar.
+  // ignore: unused_element
   Future<void> _openFilterPicker() async {
     final selected = await showFilterPicker(context);
     if (selected == null || !mounted) return;
@@ -209,6 +209,8 @@ class _SchedulePageState extends State<SchedulePage> {
     _load(_selectedDate, filter, refresh: true);
   }
 
+  // Оставлено для возврата кнопки настроек сервера в AppBar.
+  // ignore: unused_element
   Future<void> _openServerSettings() async {
     final changed = await showServerSettingsDialog(context);
     if (!changed || !mounted) return;
@@ -259,18 +261,18 @@ class _SchedulePageState extends State<SchedulePage> {
                   ),
                 ],
               ),
-        actions: [
-          IconButton(
-            tooltip: 'Выбрать группу, преподавателя или кабинет',
-            onPressed: _bootstrapping ? null : _openFilterPicker,
-            icon: const TuningLinearIcon(size: 24.0),
-          ),
-          IconButton(
-            tooltip: 'Адрес сервера',
-            onPressed: _bootstrapping ? null : _openServerSettings,
-            icon: const SettingsLinearIcon(size: 24.0),
-          ),
-        ],
+        // actions: [
+        //   IconButton(
+        //     tooltip: 'Выбрать группу, преподавателя или кабинет',
+        //     onPressed: _bootstrapping ? null : _openFilterPicker,
+        //     icon: const TuningLinearIcon(size: 24.0),
+        //   ),
+        //   IconButton(
+        //     tooltip: 'Адрес сервера',
+        //     onPressed: _bootstrapping ? null : _openServerSettings,
+        //     icon: const SettingsLinearIcon(size: 24.0),
+        //   ),
+        // ],
       ),
       body: _bootstrapping
           ? const Center(child: CircularProgressIndicator())

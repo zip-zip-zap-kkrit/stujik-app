@@ -25,21 +25,6 @@ void main() {
     expect(find.text('Открыть 03.01'), findsWidgets);
   });
 
-  testWidgets('opens filter picker with groups', (tester) async {
-    await tester.pumpWidget(
-      buildSchedulePageTestApp(FakeLessonsRepo.success(const [])),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(
-      find.byTooltip('Выбрать группу, преподавателя или кабинет'),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Выбор · Группа'), findsOneWidget);
-    expect(find.text('9ПР-2.25'), findsWidgets);
-  });
-
   testWidgets('schedule scrolls above the date picker sheet', (tester) async {
     await tester.pumpWidget(
       buildSchedulePageTestApp(FakeLessonsRepo.success(sampleLessons(20))),

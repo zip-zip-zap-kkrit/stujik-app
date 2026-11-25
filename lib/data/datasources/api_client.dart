@@ -33,7 +33,7 @@ class ApiClient {
 
     final http.Response response;
     try {
-      response = await _client.get(uri).timeout(timeout);
+      response = await _client.get(uri).timeout(Duration(milliseconds: 5000));
     } on TimeoutException {
       throw const NetworkException('Сервер не ответил вовремя');
     } on Exception catch (error) {
