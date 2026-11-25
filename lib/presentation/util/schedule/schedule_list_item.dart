@@ -139,8 +139,8 @@ class ScheduleListItem extends StatelessWidget {
                 Padding(
                   padding: EdgeInsetsGeometry.symmetric(horizontal: 8.0),
                   child: PenLinearIcon(
-                    size: 38,
-                    color: Theme.of(context).colorScheme.onSurface,
+                    size: 32,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
                 if (hasNote)
@@ -151,7 +151,7 @@ class ScheduleListItem extends StatelessWidget {
                         noteText,
                         softWrap: true,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           height: 1.0,
                         ),
                       ),

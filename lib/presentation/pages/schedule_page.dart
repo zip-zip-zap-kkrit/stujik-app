@@ -12,6 +12,8 @@ import 'package:flutter_schedule/presentation/util/date/schedule_bottom_sheet.da
 import 'package:flutter_schedule/presentation/util/filters/filter_picker.dart';
 import 'package:flutter_schedule/presentation/util/schedule/schedule_list.dart';
 import 'package:flutter_schedule/presentation/util/settings/server_settings_dialog.dart';
+import 'package:flutter_solar_icons/linear/settings.dart';
+import 'package:flutter_solar_icons/linear/tuning.dart';
 
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key});
@@ -27,6 +29,9 @@ class _SchedulePageState extends State<SchedulePage> {
 
   /// Панель с датой/избранным развёрнута вверх.
   bool _sheetExpanded = false;
+
+  /// Активная вкладка фильтров в раскрытой панели.
+  String _sheetFilterType = FilterTypes.group;
 
   /// Текущая высота нижней панели. Нужна, чтобы список пар мог
   /// доскроллиться из-под неё.
@@ -78,6 +83,8 @@ class _SchedulePageState extends State<SchedulePage> {
       _filter = filter;
       _selectedDate = date;
       _bootstrapping = false;
+      _sheetExpanded = false;
+      _sheetFilterType = filter?.type ?? FilterTypes.group;
     });
 
     if (filter != null) {
@@ -139,7 +146,10 @@ class _SchedulePageState extends State<SchedulePage> {
     await context.read<FiltersCubit>().select(filter);
     if (!mounted) return;
 
-    setState(() => _filter = filter);
+    setState(() {
+      _filter = filter;
+      _sheetFilterType = filter.type;
+    });
     await _load(_selectedDate, filter);
   }
 
@@ -153,16 +163,23 @@ class _SchedulePageState extends State<SchedulePage> {
     }
   }
 
-  /// Подгружает избранное и группы для раскрытой панели.
+  /// Подгружает избранное и активную вкладку фильтров.
   void _ensureSheetData() {
     final filtersCubit = context.read<FiltersCubit>();
 
     filtersCubit.loadSavedFilters();
 
-    if (filtersCubit.state.type != FilterTypes.group ||
+    if (filtersCubit.state.type != _sheetFilterType ||
         filtersCubit.state.items.isEmpty) {
-      filtersCubit.load(FilterTypes.group);
+      filtersCubit.load(_sheetFilterType);
     }
+  }
+
+  void _setSheetFilterType(String type) {
+    if (_sheetFilterType == type) return;
+
+    setState(() => _sheetFilterType = type);
+    context.read<FiltersCubit>().load(type);
   }
 
   Future<void> _toggleCurrentFavorite() async {
@@ -176,9 +193,9 @@ class _SchedulePageState extends State<SchedulePage> {
     await context.read<FiltersCubit>().removeSavedFilter(filter);
   }
 
-  Future<void> _reloadGroups() async {
+  Future<void> _reloadSheetFilters() async {
     await context.read<FiltersCubit>().load(
-      FilterTypes.group,
+      _sheetFilterType,
       forceRefresh: true,
     );
   }
@@ -221,7 +238,7 @@ class _SchedulePageState extends State<SchedulePage> {
             ? Text(
                 'Расписание',
                 style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               )
             : Column(
@@ -230,7 +247,7 @@ class _SchedulePageState extends State<SchedulePage> {
                   Text(
                     'Расписание',
                     style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   Text(
@@ -246,12 +263,12 @@ class _SchedulePageState extends State<SchedulePage> {
           IconButton(
             tooltip: 'Выбрать группу, преподавателя или кабинет',
             onPressed: _bootstrapping ? null : _openFilterPicker,
-            icon: const Icon(Icons.tune),
+            icon: const TuningLinearIcon(size: 24.0),
           ),
           IconButton(
             tooltip: 'Адрес сервера',
             onPressed: _bootstrapping ? null : _openServerSettings,
-            icon: const Icon(Icons.settings_outlined),
+            icon: const SettingsLinearIcon(size: 24.0),
           ),
         ],
       ),
@@ -271,10 +288,12 @@ class _SchedulePageState extends State<SchedulePage> {
               onDateSelected: _onDateSelected,
               selectedFilter: filter,
               filtersState: filtersState,
+              filterType: _sheetFilterType,
+              onFilterTypeChanged: _setSheetFilterType,
               onFilterSelected: _applyFilter,
               onRemoveFavorite: _removeFavorite,
               onToggleFavorite: _toggleCurrentFavorite,
-              onReloadGroups: _reloadGroups,
+              onReloadFilters: _reloadSheetFilters,
               expanded: _sheetExpanded,
               onExpandedChanged: _setSheetExpanded,
               onHeightChanged: (height) {

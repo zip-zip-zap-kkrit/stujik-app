@@ -58,7 +58,7 @@ void main() {
     expect(lastLessonRect.bottom, lessThanOrEqualTo(sheetRect.top));
   });
 
-  testWidgets('drag up opens favorites and groups', (tester) async {
+  testWidgets('drag up opens favorites and filter tabs', (tester) async {
     await tester.pumpWidget(
       buildSchedulePageTestApp(FakeLessonsRepo.success([sampleLesson()])),
     );
@@ -79,7 +79,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Избранное и группы'));
+    await tester.tap(find.byTooltip('Избранное и фильтры'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Добавить в избранное'));
@@ -93,5 +93,26 @@ void main() {
 
     expect(find.text('9АБД-1.25П'), findsOneWidget);
     expect(find.text('Избранное'), findsNothing);
+  });
+
+  testWidgets('switches filter type tabs', (tester) async {
+    await tester.pumpWidget(
+      buildSchedulePageTestApp(FakeLessonsRepo.success([sampleLesson()])),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Избранное и фильтры'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Преподаватели'));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(ChoiceChip, 'Тестовый преподаватель'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Кабинеты'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceChip, 'Тестовый кабинет'), findsOneWidget);
   });
 }

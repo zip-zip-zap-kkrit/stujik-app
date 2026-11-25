@@ -21,6 +21,15 @@ abstract final class FilterTypes {
       _ => 'Фильтр',
     };
   }
+
+  static String pluralLabel(String type) {
+    return switch (type) {
+      group => 'Группы',
+      teacher => 'Преподаватели',
+      room => 'Кабинеты',
+      _ => 'Фильтры',
+    };
+  }
 }
 
 /// Выбранный фильтр: группа, преподаватель или кабинет.

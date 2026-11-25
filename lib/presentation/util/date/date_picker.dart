@@ -1,6 +1,8 @@
 import 'package:date_n_time/date_n_time.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_schedule/presentation/util/date/date_picker_card.dart';
+import 'package:flutter_solar_icons/linear/alt_arrow_left.dart';
+import 'package:flutter_solar_icons/linear/alt_arrow_right.dart';
 
 /// Недельный выбор даты.
 ///
@@ -110,7 +112,7 @@ class _DatePickerState extends State<DatePicker> {
               IconButton(
                 onPressed: () => _shiftWeek(-1),
                 tooltip: 'Предыдущая неделя',
-                icon: const Icon(Icons.chevron_left),
+                icon: const AltArrowLeftLinearIcon(size: 24.0),
               ),
               Expanded(
                 child: Column(
@@ -130,7 +132,7 @@ class _DatePickerState extends State<DatePicker> {
               IconButton(
                 onPressed: () => _shiftWeek(1),
                 tooltip: 'Следующая неделя',
-                icon: const Icon(Icons.chevron_right),
+                icon: const AltArrowRightLinearIcon(size: 24.0),
               ),
             ],
           ),

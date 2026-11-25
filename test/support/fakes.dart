@@ -78,7 +78,12 @@ class FakeFiltersRepo implements FilterRepoUseCases {
     bool forceRefresh = false,
   }) async {
     if (type == FilterTypes.group) return _groups;
-    return [Filter(type: type, value: 'Тестовый фильтр')];
+    return [
+      Filter(
+        type: type,
+        value: 'Тестовый ${FilterTypes.label(type).toLowerCase()}',
+      ),
+    ];
   }
 
   @override
