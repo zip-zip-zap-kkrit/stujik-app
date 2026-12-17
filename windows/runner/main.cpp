@@ -27,7 +27,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"flutter_schedule", origin, size)) {
+  if (!window.Create(L"\u0421\u0442\u0443\u0436\u0438\u043a", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

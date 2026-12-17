@@ -7,7 +7,7 @@ import 'package:flutter_schedule/presentation/util/useful/overflow_marquee.dart'
 import 'package:flutter_solar_icons/linear/pen_new_square.dart';
 import 'package:flutter_schedule/presentation/util/useful/animated_tap_icon.dart';
 
-class ScheduleListItem extends StatelessWidget {
+class ScheduleListItem extends StatefulWidget {
   final Lesson lesson;
   final String? note;
   final int index;
@@ -22,19 +22,25 @@ class ScheduleListItem extends StatelessWidget {
   });
 
   @override
+  State<ScheduleListItem> createState() => _ScheduleListItemState();
+}
+
+class _ScheduleListItemState extends State<ScheduleListItem> {
+  bool _isExpanded = false;
+  @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final noteText = note?.trim() ?? '';
+    final noteText = widget.note?.trim() ?? '';
     final hasNote = noteText.isNotEmpty;
 
     return GestureDetector(
-      // onTap: () => _editNote(context),
-      onLongPress: hasNote ? () => _clearNote(context) : null,
+      onTap: () => setState(() {_isExpanded = !_isExpanded;}),
+      onLongPress: () => _editNote(context),
       child: AnimatedSize(
-        duration: Duration(milliseconds: 200),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutBack,
+        duration: Duration(milliseconds: 1000),
+        alignment: Alignment.topCenter,
+        curve: Curves.elasticOut,
+        child: Container(
           decoration: BoxDecoration(
             color: colors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(24.0),
@@ -60,7 +66,7 @@ class ScheduleListItem extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      lesson.number,
+                      widget.lesson.number,
                       style: Theme.of(context).textTheme.headlineLarge
                           ?.copyWith(
                             color: Theme.of(context).colorScheme.surface,
@@ -76,7 +82,7 @@ class ScheduleListItem extends StatelessWidget {
                         SizedBox(
                           // height: 24,
                           child: Text(
-                            lesson.subject,
+                            widget.lesson.subject,
                             softWrap: true,
                             style: Theme.of(context).textTheme.bodyLarge
                                 ?.copyWith(
@@ -87,11 +93,11 @@ class ScheduleListItem extends StatelessWidget {
                                 ),
                           ),
                         ),
-                        if (lesson.teacher.isNotEmpty)
+                        if (widget.lesson.teacher.isNotEmpty)
                           SizedBox(
                             // height: 18,
                             child: OverflowMarquee(
-                              text: lesson.teacher,
+                              text: widget.lesson.teacher,
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
                                     color: Theme.of(
@@ -100,7 +106,7 @@ class ScheduleListItem extends StatelessWidget {
                                   ),
                             ),
                           ),
-                        if (lesson.isDistance)
+                        if (widget.lesson.isDistance)
                           Padding(
                             padding: const EdgeInsets.only(top: 4.0),
                             child: Text(
@@ -113,14 +119,14 @@ class ScheduleListItem extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8.0),
-                  if (lesson.room.isNotEmpty)
+                  if (widget.lesson.room.isNotEmpty)
                     Container(
                       width: 80,
                       // height: 45,
                       alignment: AlignmentDirectional.center,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 4.0,
-                        vertical: 4.0,
+                        vertical: 8.0,
                       ),
                       // margin: const EdgeInsets.all(4.0),
                       decoration: BoxDecoration(
@@ -128,7 +134,7 @@ class ScheduleListItem extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16.0),
                       ),
                       child: Text(
-                        lesson.room,
+                        widget.lesson.room,
                         style: Theme.of(context).textTheme.headlineLarge
                             ?.copyWith(
                               color: Theme.of(context).colorScheme.surface,
@@ -139,39 +145,55 @@ class ScheduleListItem extends StatelessWidget {
                     ),
                 ],
               ),
-              SizedBox(height: 8.0),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AnimatedTapIcon(
-                    onTap: () => _editNote(context),
-                    padding: EdgeInsetsGeometry.symmetric(horizontal: 12.0),
-                    pressedScale: .8,
-                    icon: PenNewSquareLinearIcon(
-                      size: 32,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeOut,
+                transitionBuilder: (child, animation) {
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SizeTransition(
+                      sizeFactor: animation,
+                      axisAlignment: -1,
+                      child: child,
                     ),
-                  ),
-                  if (hasNote)
-                    Expanded(
-                      child: SizedBox(
-                        // height: 24,
-                        child: Text(
-                          noteText,
-                          softWrap: true,
-                          style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                  );
+                },
+                child: _isExpanded
+                ? Column(
+                  key: const ValueKey('expanded'),
+                  children: [
+                    const SizedBox(height: 8.0),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AnimatedTapIcon(
+                          onTap: () => _editNote(context),
+                          padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                          pressedScale: .8,
+                          icon: PenNewSquareLinearIcon(
+                            size: 32,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        SizedBox(width: 8.0),
+                        if (hasNote)
+                          Expanded(
+                            child: Text(
+                              noteText,
+                              softWrap: true,
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 height: 1.0,
                               ),
-                        ),
-                      ),
+                            ),
+                          ),
+                        const SizedBox.square(dimension: 10),
+                      ],
                     ),
-                  SizedBox.square(dimension: 10),
-                ],
-              ),
+                  ]
+                ) : SizedBox(key: ValueKey('collapsed'),)
+              )
             ],
           ),
         ),
@@ -181,7 +203,7 @@ class ScheduleListItem extends StatelessWidget {
 
   LocalDate? _parseDate() {
     try {
-      return LocalDate.parse(lesson.date);
+      return LocalDate.parse(widget.lesson.date);
     } catch (_) {
       return null;
     }
@@ -194,8 +216,8 @@ class ScheduleListItem extends StatelessWidget {
     final result = await showDialog<String>(
       context: context,
       builder: (_) => _NoteDialog(
-        title: 'Заметка · пара ${lesson.number}',
-        initialValue: note ?? '',
+        title: 'Заметка · пара ${widget.lesson.number}',
+        initialValue: widget.note ?? '',
       ),
     );
 
@@ -203,8 +225,8 @@ class ScheduleListItem extends StatelessWidget {
 
     await context.read<NotesCubit>().editNote(
       date,
-      lesson.group,
-      lesson.lessonNumber,
+      widget.lesson.group,
+      widget.lesson.lessonNumber,
       result.trim(),
     );
   }
@@ -215,8 +237,8 @@ class ScheduleListItem extends StatelessWidget {
 
     await context.read<NotesCubit>().editNote(
       date,
-      lesson.group,
-      lesson.lessonNumber,
+      widget.lesson.group,
+      widget.lesson.lessonNumber,
       '',
     );
   }

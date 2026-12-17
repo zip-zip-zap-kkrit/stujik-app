@@ -1,6 +1,6 @@
-# flutter_schedule
+# stujik
 
-Клиент к серверу расписания колледжа. Стек: Flutter, Bloc/Cubit, Hive.
+Stujik (Стужик) — клиент к серверу расписания колледжа. Стек: Flutter, Bloc/Cubit, Hive.
 
 Сервер: FastAPI, API версии `2.4.0`, локально `http://127.0.0.1:8000`.
 Документация сервера — `APP_DEVELOPMENT.md` в каталоге `hosting`.

@@ -69,7 +69,7 @@ class _MyAppState extends State<MyApp> {
       child: ScreenSizeAdapter(
         config: ScreenSizeAdapterConfig(designSize: Size(412, 917)),
         child: MaterialApp.router(
-          title: 'Расписание',
+          title: 'Стужик',
           routerConfig: _router,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,

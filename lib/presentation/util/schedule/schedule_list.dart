@@ -29,22 +29,22 @@ class ScheduleList extends StatelessWidget {
       itemCount: lessons.length,
       itemBuilder: (context, index) {
         final lesson = lessons[index];
-
+    
         return ScheduleListItem(
-              lesson: lesson,
-              note: notes[NotesCubit.keyFor(lesson.group, lesson.lessonNumber)],
-              index: index,
-              count: lessons.length,
-            )
-            .animate(delay: Duration(milliseconds: index * 20))
-            .fadeIn(duration: const Duration(milliseconds: 150))
-            .scaleY(
-              begin: 0,
-              end: 1,
-              duration: const Duration(milliseconds: 120),
-              curve: Curves.easeOutBack,
-              alignment: Alignment.topCenter,
-            );
+          lesson: lesson,
+          note: notes[NotesCubit.keyFor(lesson.group, lesson.lessonNumber)],
+          index: index,
+          count: lessons.length,
+        )
+        .animate(delay: Duration(milliseconds: index * 50))
+        .fadeIn(duration: const Duration(milliseconds: 150))
+        .scaleY(
+          begin: 0,
+          end: 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOutBack,
+          alignment: Alignment.topCenter,
+        );
       },
     );
   }

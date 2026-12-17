@@ -40,6 +40,7 @@ class ProfilePage extends StatelessWidget {
           ),
           const SizedBox(height: 24.0),
           Card(
+            elevation: 0,
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
@@ -52,17 +53,17 @@ class ProfilePage extends StatelessWidget {
                         : '${FilterTypes.label(selected.type)}: ${selected.value}',
                   ),
                 ),
-                const Divider(height: 1),
-                ListenableBuilder(
-                  listenable: apiConfig,
-                  builder: (context, _) {
-                    return ListTile(
-                      leading: const Icon(Icons.dns_outlined),
-                      title: const Text('Сервер'),
-                      subtitle: Text(apiConfig.baseUrl),
-                    );
-                  },
-                ),
+                // const Divider(height: 1),
+                // ListenableBuilder(
+                //   listenable: apiConfig,
+                //   builder: (context, _) {
+                //     return ListTile(
+                //       leading: const Icon(Icons.dns_outlined),
+                //       title: const Text('Сервер'),
+                //       subtitle: Text(apiConfig.baseUrl),
+                //     );
+                //   },
+                // ),
               ],
             ),
           ),

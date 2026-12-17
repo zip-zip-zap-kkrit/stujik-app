@@ -262,6 +262,8 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
                         selectedColor: colors.primaryContainer,
                         disabledColor: colors.primaryContainer,
                         avatar: _iconForType(filter.type, size: 24.0),
+                        avatarBorder: CircleBorder(side: BorderSide.none),
+                        showCheckmark: false,
                         label: Text(
                           filter.value,
                           style: Theme.of(
@@ -272,6 +274,8 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
                         onPressed: () => widget.onFilterSelected(filter),
                         onDeleted: () => widget.onRemoveFavorite(filter),
                         deleteIconColor: colors.onSurfaceVariant,
+                        side: BorderSide.none,
+                        labelStyle: Theme.of(context).textTheme.bodySmall,
                       ),
                     );
                   },
@@ -345,7 +349,7 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
             const SizedBox(height: 8.0),
             TextButton.icon(
               onPressed: widget.onReloadFilters,
-              icon: const RefreshLinearIcon(size: 18.0),
+              icon: const RefreshLinearIcon(size: 16.0),
               label: const Text('Повторить'),
             ),
           ],
@@ -367,13 +371,16 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
       children: [
         Wrap(
           spacing: 8.0,
-          runSpacing: 8.0,
+          runSpacing: 4.0,
           children: [
             for (final item in items)
               ChoiceChip(
                 label: Text(item.value),
                 selected: item == selected,
                 onSelected: (_) => widget.onFilterSelected(item),
+                backgroundColor: Theme.of(context).colorScheme.surface,
+                side: BorderSide.none,
+                labelStyle: Theme.of(context).textTheme.bodySmall,
               ),
           ],
         ),
@@ -402,10 +409,10 @@ class _FilterTypeTabs extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(4.0),
+      padding: const EdgeInsets.all(0.0),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20.0),
+        borderRadius: BorderRadius.circular(16.0),
       ),
       child: Row(
         children: [
@@ -445,34 +452,38 @@ class _FilterTypeTab extends StatelessWidget {
       button: true,
       selected: selected,
       label: FilterTypes.pluralLabel(type),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16.0),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
-            decoration: BoxDecoration(
-              color: selected ? colors.primaryContainer : Colors.transparent,
-              borderRadius: BorderRadius.circular(16.0),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _iconForType(type, color: foreground),
-                const SizedBox(height: 4.0),
-                Text(
-                  FilterTypes.pluralLabel(type),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: foreground,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      child: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            radius: 150,
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12.0),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+              decoration: BoxDecoration(
+                color: selected ? colors.primaryContainer : Colors.transparent,
+                borderRadius: BorderRadius.circular(12.0),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _iconForType(type, color: foreground),
+                  const SizedBox(height: 4.0),
+                  Text(
+                    FilterTypes.pluralLabel(type),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: foreground,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

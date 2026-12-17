@@ -12,6 +12,7 @@ import 'package:flutter_schedule/presentation/util/date/schedule_bottom_sheet.da
 import 'package:flutter_schedule/presentation/util/filters/filter_picker.dart';
 import 'package:flutter_schedule/presentation/util/schedule/schedule_list.dart';
 import 'package:flutter_schedule/presentation/util/settings/server_settings_dialog.dart';
+import 'package:flutter_solar_icons/linear/settings.dart';
 
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key});
@@ -261,25 +262,25 @@ class _SchedulePageState extends State<SchedulePage> {
                   ),
                 ],
               ),
-        // actions: [
+        actions: [
         //   IconButton(
         //     tooltip: 'Выбрать группу, преподавателя или кабинет',
         //     onPressed: _bootstrapping ? null : _openFilterPicker,
         //     icon: const TuningLinearIcon(size: 24.0),
         //   ),
-        //   IconButton(
-        //     tooltip: 'Адрес сервера',
-        //     onPressed: _bootstrapping ? null : _openServerSettings,
-        //     icon: const SettingsLinearIcon(size: 24.0),
-        //   ),
-        // ],
+        // IconButton(
+        //   tooltip: 'Адрес сервера',
+        //   onPressed: _bootstrapping ? null : _openServerSettings,
+        //   icon: const SettingsLinearIcon(size: 24.0),
+        // ),
+        ],
       ),
       body: _bootstrapping
           ? const Center(child: CircularProgressIndicator())
           : filter == null
           ? _buildBootstrapError(filtersState.errorMessage)
           : Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
               child: _buildScheduleArea(lessonsState, notes, filter),
             ),
       bottomSheet: showDatePicker
@@ -409,7 +410,7 @@ class _SchedulePageState extends State<SchedulePage> {
           if (isNotFound && suggestion != null)
             TextButton(
               onPressed: () => _openSuggestedDate(suggestion),
-              child: Text('Открыть ${_shortDate(suggestion)}'),
+              child: Text('Открыть ${_shortDate(suggestion)}', style: Theme.of(context).textTheme.displayLarge)
             )
           else if (isError)
             IconButton(
@@ -463,7 +464,7 @@ class _SchedulePageState extends State<SchedulePage> {
               : FilledButton.tonalIcon(
                   onPressed: () => _openSuggestedDate(suggestion),
                   icon: const Icon(Icons.calendar_month),
-                  label: Text('Открыть ${_shortDate(suggestion)}'),
+                  label: Text('Открыть ${_shortDate(suggestion)}', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight(700))),
                 ),
         );
 
