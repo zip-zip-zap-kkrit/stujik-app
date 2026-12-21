@@ -12,7 +12,6 @@ import 'package:flutter_schedule/presentation/util/date/schedule_bottom_sheet.da
 import 'package:flutter_schedule/presentation/util/filters/filter_picker.dart';
 import 'package:flutter_schedule/presentation/util/schedule/schedule_list.dart';
 import 'package:flutter_schedule/presentation/util/settings/server_settings_dialog.dart';
-import 'package:flutter_solar_icons/linear/settings.dart';
 
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key});

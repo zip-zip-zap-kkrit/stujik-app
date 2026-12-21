@@ -35,25 +35,70 @@ cd /home/ninewer/Downloads/hosting
 START_SCHEDULE_PARSER=0 .venv/bin/uvicorn server:app --reload
 ```
 
+### Flutter Web и FastAPI
+
+Production-сборка Web собирается скриптом:
+
+```bash
+./build_web.sh
+```
+
+Скрипт выполняет `flutter pub get`, `flutter build web --release` и копирует
+результат в `frontend/` backend-проекта. Backend можно указать аргументом
+(`./build_web.sh /opt/stujik-server`) или переменной `BACKEND_DIR`; по
+умолчанию ищутся `/opt/stujik-server` и `~/Downloads/hosting`.
+
+Запуск backend (из каталога backend-проекта):
+
+```bash
+START_SCHEDULE_PARSER=0 .venv/bin/uvicorn server:app --host 0.0.0.0 --port 8000
+```
+
+Адреса при размещении Web и API на одном домене:
+
+| Путь | Что отдаёт |
+| --- | --- |
+| `/` | Flutter Web |
+| `/api/*` | REST API (относительный `/api` в Web-клиенте) |
+| `/docs` | Swagger UI |
+| `/openapi.json` | OpenAPI Schema |
+
+SPA-маршруты (`/schedule`, `/profile`, `/news`) возвращают `index.html`.
+Старые API-маршруты в корне (`/getGroups`, `/health`, ...) сохранены для
+мобильных клиентов. Если frontend ещё не собран, backend продолжает
+работать, а `/` возвращает страницу-заглушку с кодом `503`.
+
+Обновление frontend после изменений: пересоберите `./build_web.sh` и
+перезапустите backend. Production-развёртывание выполняется через Uvicorn
+без `--reload` (systemd `stujik-server.service`, порт `127.0.0.1:8001`) и
+Nginx с HTTPS reverse proxy на этот порт; отдельные правила для SPA не
+нужны, их обслуживает FastAPI.
+
 ## Адрес сервера
 
 Адрес хранится в `SharedPreferences` (`api_base_url`) и меняется через
 `ApiConfig.setBaseUrl` или диалог «Адрес сервера» (иконка шестерёнки в
 правом верхнем углу). Схема `http://` добавляется автоматически, если её
-не указали.
+не указали. Для Web можно указать относительный путь, например `/api`.
 
 Значения по умолчанию (`lib/settings/api_config.dart`):
 
 | Платформа | Адрес |
 | --- | --- |
+| Web (тот же домен, что backend) | `/api` |
 | Android-эмулятор | `http://10.0.2.2:8000` |
-| Linux / Windows / macOS / web | `http://127.0.0.1:8000` |
+| Linux / Windows / macOS / iOS | `http://127.0.0.1:8000` |
 
 Для Android включён `usesCleartextTraffic`, для iOS — исключение ATS: сервер
 работает по HTTP. Для публичного сервера лучше перейти на HTTPS и убрать
-исключения. Для web-версии на сервере нужно задать `CORS_ORIGINS`.
+исключения. Web-версия на том же домене использует относительный `/api` и
+не требует CORS; `CORS_ORIGINS` нужен только для отдельного web-домена или
+локального запуска `flutter run -d chrome` с абсолютным адресом backend.
 
 ## Используемые эндпоинты
+
+Мобильные и desktop-клиенты обращаются к корневым путям, Web — к тем же
+путям с префиксом `/api` (например, `/api/getGroups`).
 
 | Что | Запрос |
 | --- | --- |
@@ -123,6 +168,53 @@ Hive используется только как необязательный �
 - избранное и фильтры выбираются сразу, панель после выбора сворачивается;
 - фактическая высота панели передаётся на экран, поэтому список пар
   всегда можно доскроллить из-под неё.
+
+## Публикация APK и QR-коды
+
+Production-сборка Android:
+
+```bash
+flutter build apk --release
+```
+
+Готовый файл: `build/app/outputs/flutter-apk/app-release.apk` (не хранится в
+Git). Для публикации он заменяет файл `apks/stujik.apk` на backend и сразу
+доступен по постоянной ссылке:
+
+```text
+https://stujik.ninewer.online/download/stujik.apk
+```
+
+Заменить опубликованный APK при следующем релизе:
+
+```bash
+flutter build apk --release
+rsync -a build/app/outputs/flutter-apk/app-release.apk \
+  root@2.26.0.230:/opt/stujik-server/apks/stujik.apk
+```
+
+Перезапуск backend не требуется: ссылка не меняется, а ответ отдаётся с
+`Content-Type: application/vnd.android.package-archive` и
+`Content-Disposition: attachment`.
+
+QR-коды для печати (PNG, высокий уровень коррекции `H`, 40 px на модуль):
+
+- `dist/qr/android.png` — `https://stujik.ninewer.online/download/stujik.apk`;
+- `dist/qr/web.png` — `https://stujik.ninewer.online/`.
+
+Пересоздать QR-коды:
+
+```bash
+mkdir -p dist/qr
+qrencode -t PNG -l H -s 40 -m 4 \
+  -o dist/qr/android.png "https://stujik.ninewer.online/download/stujik.apk"
+qrencode -t PNG -l H -s 40 -m 4 \
+  -o dist/qr/web.png "https://stujik.ninewer.online/"
+```
+
+Проверка содержимого: `zbarimg --quiet --raw dist/qr/android.png` и
+`zbarimg --quiet --raw dist/qr/web.png`. Страница загрузки приложения не
+создаётся: публикуются только APK по постоянному URL и два QR-кода.
 
 ## Тесты
 

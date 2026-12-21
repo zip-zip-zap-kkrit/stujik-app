@@ -12,11 +12,13 @@ class ApiConfig extends ChangeNotifier {
   static const String _prefsKey = 'api_base_url';
 
   /// `10.0.2.2` — это `127.0.0.1` хоста из Android-эмулятора.
-  /// На desktop и web сервер обычно доступен на localhost.
+  /// На desktop сервер обычно доступен на localhost.
+  /// Web по умолчанию работает через относительный `/api` на том же домене,
+  /// поэтому production-сборка не зависит от localhost и не требует CORS.
   static String get defaultBaseUrl {
-    if (kIsWeb) return 'http://localhost:8000';
+    if (kIsWeb) return '/api';
     return switch (defaultTargetPlatform) {
-      TargetPlatform.android => 'http://10.0.2.2:8000',
+      TargetPlatform.android => 'https://stujik.ninewer.online',
       _ => 'http://127.0.0.1:8000',
     };
   }
@@ -67,16 +69,32 @@ class ApiConfig extends ChangeNotifier {
             query.entries.where((entry) => entry.value.isNotEmpty),
           );
 
-    return base.replace(
+    final result = base.replace(
       pathSegments: [...baseSegments, ...pathSegments],
       queryParameters: params == null || params.isEmpty ? null : params,
     );
+
+    // Uri.replace(pathSegments:) теряет ведущий `/` у относительного адреса.
+    if (!base.hasScheme && base.path.startsWith('/')) {
+      return result.replace(path: '/${result.path}');
+    }
+    return result;
   }
 
   static String _normalize(String raw) {
     var value = raw.trim();
     if (value.isEmpty) {
       throw const FormatException('Адрес сервера не может быть пустым');
+    }
+
+    // Относительный путь (например, `/api`) используется web-версией на том
+    // же домене, что и backend. Протокол-относительные `//host` не принимаем.
+    if (value.startsWith('/') && !value.startsWith('//')) {
+      final relative = Uri.tryParse(value);
+      if (relative == null) {
+        throw FormatException('Некорректный адрес сервера: $raw');
+      }
+      return _withoutTrailingSlash(relative).toString();
     }
 
     if (!value.contains('://')) {
@@ -88,11 +106,14 @@ class ApiConfig extends ChangeNotifier {
       throw FormatException('Некорректный адрес сервера: $raw');
     }
 
+    return _withoutTrailingSlash(uri).toString();
+  }
+
+  static Uri _withoutTrailingSlash(Uri uri) {
     final path = uri.path.endsWith('/')
         ? uri.path.substring(0, uri.path.length - 1)
         : uri.path;
-
-    return uri.replace(path: path).toString();
+    return uri.replace(path: path);
   }
 }
 

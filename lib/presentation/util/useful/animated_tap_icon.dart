@@ -27,15 +27,16 @@ class _AnimatedTapIconState extends State<AnimatedTapIcon> {
       behavior: HitTestBehavior
           .opaque, // Чтобы кликалась вся область с учетом padding
       onTapDown: (_) => setState(() => _scale = widget.pressedScale),
-      onTapUp: (_) {
-        setState(() => _scale = 1.0);
+      onTapUp: (_) async {
         widget.onTap();
+        await Future.delayed(Duration(milliseconds: 100));
+        setState(() => _scale = 1.0);
       },
       onTapCancel: () => setState(() => _scale = 1.0),
       child: Padding(
         padding: widget.padding,
         child: AnimatedScale(
-          curve: Curves.elasticOut,
+          curve: Curves.easeOut,
           scale: _scale,
           duration: const Duration(milliseconds: 500),
           child: widget.icon,

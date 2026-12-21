@@ -12,6 +12,8 @@ import 'package:flutter_solar_icons/linear/refresh.dart';
 import 'package:flutter_solar_icons/linear/star.dart';
 import 'package:flutter_solar_icons/linear/user.dart';
 import 'package:flutter_solar_icons/linear/users_group_rounded.dart';
+import 'package:flutter_solar_icons/linear/alt_arrow_up.dart';
+import 'package:flutter_solar_icons/linear/alt_arrow_down.dart';
 
 /// Нижняя панель экрана расписания.
 ///
@@ -95,8 +97,8 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
         _targetHeight = widget.expanded ? expandedHeight : collapsedHeight;
 
         return AnimatedContainer(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
           height: _targetHeight,
           clipBehavior: Clip.hardEdge,
           decoration: BoxDecoration(
@@ -180,16 +182,23 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
               ? 'Свернуть избранное и фильтры'
               : 'Показать избранное и фильтры',
           child: SizedBox(
-            height: 26.0,
+            height: 30.0,
             child: Center(
-              child: Container(
-                width: 36.0,
-                height: 4.0,
-                decoration: BoxDecoration(
-                  color: colors.onSurfaceVariant.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(2.0),
-                ),
-              ),
+              child: AnimatedRotation(
+                turns: widget.expanded ? 0 : 0.5,
+                duration: Duration(milliseconds: 1000),
+                curve: Curves.elasticOut,
+                child: AltArrowDownLinearIcon(color: Theme.of(context).colorScheme.onSurfaceVariant, size: 30.0)
+                )
+              // child: Container(
+              //   width: 36.0,
+              //   height: 4.0,
+              //   decoration: BoxDecoration(
+              //     color: colors.onSurfaceVariant.withValues(alpha: 0.35),
+              //     borderRadius: BorderRadius.circular(2.0),
+              //   ),
+              // ),
+
             ),
           ),
         ),

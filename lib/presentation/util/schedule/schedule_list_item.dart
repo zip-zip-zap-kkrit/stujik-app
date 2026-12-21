@@ -55,7 +55,7 @@ class _ScheduleListItemState extends State<ScheduleListItem> {
                   Container(
                     width: 45,
                     height: 45,
-                    margin: const EdgeInsets.all(4.0),
+                    // margin: const EdgeInsets.all(4.0),
                     // padding: const EdgeInsets.symmetric(
                     //   horizontal: 12.0,
                     //   vertical: 4.0,
@@ -146,9 +146,10 @@ class _ScheduleListItemState extends State<ScheduleListItem> {
                 ],
               ),
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                switchInCurve: Curves.easeOut,
-                switchOutCurve: Curves.easeOut,
+                duration: const Duration(milliseconds: 1000),
+                reverseDuration: const Duration(milliseconds: 200),
+                switchInCurve: Curves.elasticOut,
+                switchOutCurve: Curves.ease,
                 transitionBuilder: (child, animation) {
                   return FadeTransition(
                     opacity: animation,
@@ -216,7 +217,7 @@ class _ScheduleListItemState extends State<ScheduleListItem> {
     final result = await showDialog<String>(
       context: context,
       builder: (_) => _NoteDialog(
-        title: 'Заметка · пара ${widget.lesson.number}',
+        title: 'Заметка - пара ${widget.lesson.number}',
         initialValue: widget.note ?? '',
       ),
     );

@@ -5,6 +5,7 @@ import 'package:flutter_schedule/data/datasources/lessons_remote_source.dart';
 import 'package:flutter_schedule/data/exceptions/exceptions.dart';
 import 'package:flutter_schedule/data/models/lesson_model.dart';
 import 'package:flutter_schedule/domain/lessons_state.dart';
+import 'package:flutter_schedule/settings/api_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -183,6 +184,34 @@ void main() {
             isNull,
           ),
         ),
+      );
+    });
+  });
+
+  group('ApiConfig', () {
+    test('supports relative /api base for same-origin web deployment', () {
+      final config = ApiConfig(initialBaseUrl: '/api/');
+
+      expect(config.baseUrl, '/api');
+      expect(
+        config
+            .endpoint(['getGroups'], query: {'date': '2026-11-24'})
+            .toString(),
+        '/api/getGroups?date=2026-11-24',
+      );
+      expect(
+        config.endpoint(['getLessonByGroup', '9ПР-2.25']).pathSegments,
+        ['api', 'getLessonByGroup', '9ПР-2.25'],
+      );
+    });
+
+    test('keeps absolute backend address for mobile-style configs', () {
+      final config = ApiConfig(initialBaseUrl: 'http://10.0.2.2:8000/');
+
+      expect(config.baseUrl, 'http://10.0.2.2:8000');
+      expect(
+        config.endpoint(['getDates']).toString(),
+        'http://10.0.2.2:8000/getDates',
       );
     });
   });

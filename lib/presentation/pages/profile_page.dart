@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_schedule/data/models/filter_model.dart';
 import 'package:flutter_schedule/domain/filters_cubit.dart';
-import 'package:flutter_schedule/settings/api_config.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
